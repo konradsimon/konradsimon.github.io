@@ -237,7 +237,7 @@
       '<button data-act="rules" data-v="house" aria-pressed="' + (ng.rules === 'house') + '">Hausregeln</button></div>' +
       (ng.rules === 'house' ? '<div class="label" style="margin-top:8px"><small>Mit Extra-Kniffel: +50 für jeden weiteren Kniffel</small></div>' : '') +
       '<div class="label">Spieler <small>' + ng.sel.length + ' ausgewählt</small></div>' +
-      '<form class="addline" data-form="add-player"><input class="field" id="np-name" placeholder="Neuer Spieler…" autocomplete="off" enterkeyhint="done"><button class="addbtn" aria-label="Spieler anlegen">' + svg(I.plus, 20, 2.6) + '</button></form>' +
+      '<form class="addline" data-form="add-player"><input class="field" id="np-name" placeholder="Neuer Spieler…" autocomplete="off" enterkeyhint="done"><button type="button" class="addbtn" data-act="submit-form" aria-label="Spieler anlegen">' + svg(I.plus, 20, 2.6) + '</button></form>' +
       (list.length ? '<div class="sortchip"><button data-act="sort">' + svg(ng.sort === 'recent' ? I.clock : I.az, 18, 2) + (ng.sort === 'recent' ? 'Zuletzt' : 'A–Z') + '</button></div><div class="card">' + rows + '</div>' : '') +
       '</div><div class="sticky-bottom"><button class="primary" data-act="start"' + (ng.sel.length ? '' : ' disabled') + '>Spiel starten' + (ng.sel.length ? ' (' + ng.sel.length + ')' : '') + '</button></div></div>';
   }
@@ -323,7 +323,7 @@
             (g.players.length > 1 ? '<button class="' + (conf ? 'danger' : '') + '" data-act="remove-from-game" data-id="' + pid + '" style="font-weight:600;padding:8px 4px">' + (conf ? 'Wirklich?' : 'Entfernen') + '</button>' : '') + '</div>';
         }).join('') + '</div>' +
         '<div class="label">Spieler hinzufügen</div>' +
-        '<form class="addline" data-form="add-to-game"><input class="field" id="gp-name" placeholder="Neuer Spieler…" autocomplete="off"><button class="addbtn" aria-label="Spieler hinzufügen">' + svg(I.plus, 20, 2.6) + '</button></form>' +
+        '<form class="addline" data-form="add-to-game"><input class="field" id="gp-name" placeholder="Neuer Spieler…" autocomplete="off"><button type="button" class="addbtn" data-act="submit-form" aria-label="Spieler hinzufügen">' + svg(I.plus, 20, 2.6) + '</button></form>' +
         (others.length ? '<div class="card" style="margin-top:12px">' + others.map(function (p) {
           return '<button class="row" data-act="add-existing" data-id="' + p.id + '">' + avatar(p) + '<div class="main"><div class="t">' + esc(p.name) + '</div></div><span style="color:var(--accent)">' + svg(I.plus, 20, 2.4) + '</span></button>';
         }).join('') + '</div>' : '') +
@@ -422,7 +422,7 @@
   function viewPlayers() {
     var list = db.players.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
     return '<div class="view">' + topbar('') + '<div class="scroll" data-keep="players"><div class="large">Spieler</div>' +
-      '<form class="addline" data-form="add-player"><input class="field" id="np-name" placeholder="Neuer Spieler…" autocomplete="off"><button class="addbtn" aria-label="Spieler anlegen">' + svg(I.plus, 20, 2.6) + '</button></form>' +
+      '<form class="addline" data-form="add-player"><input class="field" id="np-name" placeholder="Neuer Spieler…" autocomplete="off"><button type="button" class="addbtn" data-act="submit-form" aria-label="Spieler anlegen">' + svg(I.plus, 20, 2.6) + '</button></form>' +
       (list.length ? '<div class="card" style="margin-top:16px">' + list.map(function (p) {
         var n = db.games.filter(function (g) { return g.players.indexOf(p.id) >= 0; }).length;
         return '<button class="row" data-act="edit-player" data-id="' + p.id + '">' + avatar(p) + '<div class="main"><div class="t">' + esc(p.name) + '</div><div class="s">' + n + ' Spiel' + (n === 1 ? '' : 'e') + '</div></div><span class="arrow">' + svg(I.right, 18, 2.4) + '</span></button>';
@@ -554,7 +554,7 @@
   /* ---------- Render ---------- */
 
   var scrollPos = {};
-  var HAPSEL = '[data-act=cell],[data-act=pick],[data-act=toggle-sel],[data-act=start],[data-act=do-finish],[data-act=undo],[data-act=p-color],[data-act=p-icon],[data-act=remove-from-game],[data-act=delete-player],[data-act=delete-game],[data-act=add-existing],[data-act=rules],[data-act=theme]';
+  var HAPSEL = 'button[data-act]';
   var HAPTIC = {
     tick: 6,                                         // Feld antippen, Auswahl
     pick: 14,                                        // Zahl eingetragen
@@ -604,7 +604,7 @@
     var b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-act');
-    if (/^(pick|cell|start|p-icon|p-color|toggle-sel|do-finish|remove-from-game|delete-player|delete-game|add-existing|undo|theme|seg|rules)/.test(act)) {
+    {
       var hv = b.getAttribute('data-v');
       haptic(act === 'do-finish' ? 'win' : /^(delete|remove)/.test(act) ? 'warn' :
         act === 'pick' ? (hv === '0' ? 'strike' : ui.active && /^(kn|zk)$/.test(ui.active.key) ? 'kniffel' : 'pick') : 'tick');
@@ -622,6 +622,7 @@
       case 'back':
         if (r.name === 'game' || r.name === 'new') go(''); else if (history.length > 1) history.back(); else go('');
         return;
+      case 'submit-form': var fm = b.closest('form'); if (fm) fm.requestSubmit(); return;
       case 'new':
         ui.ng = { name: '', rules: 'standard', sel: [], sort: 'recent' }; delete scrollPos.new; go('new'); return;
       case 'nav': go(b.getAttribute('data-to')); return;

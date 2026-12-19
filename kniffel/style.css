@@ -324,5 +324,5 @@ html, body { overflow: hidden; }
 .undo svg { flex-shrink: 0; }
 
 /* Haptik (iOS: Tipp auf Label eines Switch löst Systemhaptik aus) */
-.hap { position: absolute; inset: 0; z-index: 2; border-radius: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hap { position: absolute; inset: 0; border-radius: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .hap input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; margin: 0; }

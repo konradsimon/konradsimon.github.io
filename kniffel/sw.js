@@ -1,5 +1,5 @@
 // Kniffelino: online immer die neueste Version laden, offline aus dem Cache
-const CACHE = 'kniffelino-v11';
+const CACHE = 'kniffelino-v13';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
