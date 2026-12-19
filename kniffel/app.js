@@ -555,7 +555,15 @@
 
   var scrollPos = {};
   var HAPSEL = '[data-act=cell],[data-act=pick],[data-act=toggle-sel],[data-act=start],[data-act=do-finish],[data-act=undo],[data-act=p-color],[data-act=p-icon],[data-act=remove-from-game],[data-act=delete-player],[data-act=delete-game],[data-act=add-existing],[data-act=rules],[data-act=theme]';
-  function haptic() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
+  var HAPTIC = {
+    tick: 6,                                         // Feld antippen, Auswahl
+    pick: 14,                                        // Zahl eingetragen
+    strike: [10, 40, 10],                            // Streichen
+    warn: [18, 50, 18],                              // Löschen / Entfernen
+    kniffel: [20, 40, 20, 40, 60],                   // Kniffel eingetragen
+    win: [40, 70, 40, 70, 40, 140, 220, 90, 60, 60, 60] // Sieger
+  };
+  function haptic(kind) { try { if (navigator.vibrate) navigator.vibrate(HAPTIC[kind] || HAPTIC.tick); } catch (e) {} }
   function addHaptics() {
     root.querySelectorAll(HAPSEL).forEach(function (el) {
       if (el.querySelector('.hap')) return;
@@ -596,7 +604,11 @@
     var b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-act');
-    if (/^(pick|cell|start|p-icon|p-color|toggle-sel|do-finish|remove-from-game|delete-player|delete-game|add-existing|undo|theme|seg|rules)/.test(act)) haptic();
+    if (/^(pick|cell|start|p-icon|p-color|toggle-sel|do-finish|remove-from-game|delete-player|delete-game|add-existing|undo|theme|seg|rules)/.test(act)) {
+      var hv = b.getAttribute('data-v');
+      haptic(act === 'do-finish' ? 'win' : /^(delete|remove)/.test(act) ? 'warn' :
+        act === 'pick' ? (hv === '0' ? 'strike' : ui.active && /^(kn|zk)$/.test(ui.active.key) ? 'kniffel' : 'pick') : 'tick');
+    }
     var r = route();
     if (act === 'cell' || act === 'pick') {
       var anc = act === 'cell' ? b : (ui.active && root.querySelector('[data-act="cell"][data-id="' + ui.active.id + '"][data-key="' + ui.active.key + '"]'));
@@ -680,7 +692,7 @@
   });
 
   root.addEventListener('submit', function (e) {
-    haptic();
+    haptic('pick');
     e.preventDefault();
     var form = e.target.getAttribute('data-form');
     var input = e.target.querySelector('input');
