@@ -342,3 +342,16 @@ html, body { overflow: hidden; }
 .endbtn { height: 36px; padding: 0 16px; border: none; border-radius: 12px; background: var(--text); color: var(--bg); font-weight: 600; font-size: 15px; }
 input.cellbtn:placeholder-shown { background: linear-gradient(color-mix(in srgb, var(--muted) 45%, transparent), color-mix(in srgb, var(--muted) 45%, transparent)) center / 14px 2px no-repeat, var(--cell); }
 input.cellbtn:focus { background: var(--cell); }
+
+/* v8: Kacheln, erster Start, Namen neutral */
+.pname.turn, .pname.lead { color: inherit; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+.tile { background: var(--card); border-radius: 16px; padding: 16px; min-height: 112px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; }
+.tile .ticon { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); display: flex; align-items: center; justify-content: center; margin-bottom: auto; }
+.tile .tt { font-size: 17px; font-weight: 600; margin-top: 14px; }
+.tile .ts { font-size: 14px; color: var(--muted); }
+.firststart { text-align: center; padding: 56px 12px 0; }
+.firststart .bigdie { width: 112px; height: 112px; margin: 0 auto 22px; border-radius: 30px; background: var(--accent-soft); color: var(--accent-text); display: flex; align-items: center; justify-content: center; }
+.firststart h2 { font-size: 24px; margin: 0; letter-spacing: -0.01em; }
+.firststart p { color: var(--muted); margin: 8px 0 0; font-size: 16px; }
+.linkbtn { color: var(--accent-text); font-weight: 600; font-size: 16px; padding: 10px; margin-top: 18px; }

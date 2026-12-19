@@ -205,17 +205,20 @@
     var running = db.games.filter(function (g) { return !g.finished; }).sort(function (a, b) { return b.updated - a.updated; }).slice(0, 3);
     var nav = [
       ['history', 'Spielverlauf', I.list, '#5B8DEF', db.games.length + (db.games.length === 1 ? ' Spiel' : ' Spiele')],
-      ['stats', 'Statistiken', I.chart, '#5DB37E', ''],
-      ['players', 'Spieler', I.people, '#8E6CDB', db.players.length + ''],
-      ['rules', 'Spielregeln', I.book, '#B98A5E', '']
+      ['stats', 'Statistiken', I.chart, '#5DB37E', computeStats ? (function () { var f = db.games.filter(function (g) { return g.finished; }).length; return f ? f + ' beendet' : ''; })() : ''],
+      ['players', 'Spieler', I.people, '#8E6CDB', db.players.length ? db.players.length + (db.players.length === 1 ? ' Spieler' : ' Spieler') : ''],
+      ['rules', 'Spielregeln', I.book, '#B98A5E', 'Standard & Haus']
     ];
     return '<div class="view"><div class="scroll" data-keep="home" style="padding-bottom:calc(110px + env(safe-area-inset-bottom))">' +
       '<div class="homehead"><div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#0A0A0A"/><rect x="4.5" y="4.5" width="15" height="15" rx="3.5" fill="#FFFFFF"/><g fill="#0A0A0A"><circle cx="8.6" cy="8.6" r="1.45"/><circle cx="15.4" cy="8.6" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="8.6" cy="15.4" r="1.45"/><circle cx="15.4" cy="15.4" r="1.45"/></g></svg><h1>Kniffelino</h1>' +
       '<button class="morebtn" data-act="settings" aria-label="Einstellungen">' + svg(I.more, 22, 2) + '</button></div></div>' +
       (running.length ? '<div class="label">Laufende Spiele</div><div class="card">' + running.map(gameRow).join('') + '</div>' : '') +
-      '<div class="card nav" style="margin-top:' + (running.length ? '20px' : '24px') + '">' + nav.map(function (n) {
-        return '<button class="row" data-act="nav" data-to="' + n[0] + '" style="min-height:52px"><div class="navicon" style="background:' + n[3] + '">' + svg(n[2], 18, 2.2) + '</div><div class="main"><div class="t">' + n[1] + '</div></div>' + (n[4] ? '<span style="color:var(--muted)">' + n[4] + '</span>' : '') + '<span class="arrow">' + svg(I.right, 18, 2.4) + '</span></button>';
-      }).join('') + '</div>' +
+      (db.games.length === 0 && !running.length
+        ? '<div class="firststart"><div class="bigdie"><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="8" cy="8" r="1.5"/><circle cx="16" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8" cy="16" r="1.5"/><circle cx="16" cy="16" r="1.5"/></g></svg></div><h2>Bereit für die erste Runde?</h2><p>Spieler anlegen, würfeln, eintragen.</p>' +
+          '<button class="linkbtn" data-act="nav" data-to="rules">Spielregeln ansehen</button></div>'
+        : '<div class="tiles">' + nav.map(function (n) {
+            return '<button class="tile" data-act="nav" data-to="' + n[0] + '"><span class="ticon">' + svg(n[2], 22, 2.2) + '</span><span class="tt">' + n[1] + '</span>' + (n[4] ? '<span class="ts">' + n[4] + '</span>' : '<span class="ts">&nbsp;</span>') + '</button>';
+          }).join('') + '</div>') +
       (ui.flash && !ui.sheet ? '<p class="note" role="status">' + esc(ui.flash) + '</p>' : '') +
       '</div><div class="bottombar"><button class="primary" data-act="new">Neues Spiel</button></div>' + sheetHtml(null) + '</div>';
   }
@@ -232,7 +235,7 @@
         '<span class="check' + (idx >= 0 ? ' on' : '') + '">' + (idx >= 0 ? '<span class="order">' + (idx + 1) + '</span>' : '') + '</span></button>';
     }).join('');
     return '<div class="view">' + topbar('Neues Spiel') + '<div class="scroll" data-keep="new">' +
-      '<div class="hero"><div class="gicon">' + svg(I.dice, 64, 1.6) + '</div><h2>Kniffelino</h2><p>Neue Runde</p></div>' +
+      '<div style="height:4px"></div>' +
       '<div class="label">Spielname (optional)</div><input class="field" id="ng-name" placeholder="z. B. Spieleabend Freitag" value="' + esc(ng.name) + '" autocomplete="off">' +
       '<div class="label">Regelvariante</div><div class="seg">' +
       '<button data-act="rules" data-v="standard" aria-pressed="' + (ng.rules === 'standard') + '">Standardregeln</button>' +
@@ -336,7 +339,10 @@
           return '<button data-act="theme" data-v="' + t[0] + '" aria-pressed="' + (db.theme === t[0]) + '">' + t[1] + '</button>';
         }).join('') + '</div>' +
         '<div class="label">Daten</div><div class="datarow"><button data-act="export">Backup sichern</button><label class="importbtn">Backup laden<input type="file" id="import" accept="application/json,.json" hidden></label></div>' +
-        (ui.flash ? '<p class="note" role="status">' + esc(ui.flash) + '</p>' : '');
+        (ui.flash ? '<p class="note" role="status">' + esc(ui.flash) + '</p>' : '') +
+        '<div class="card" style="margin-top:22px"><button class="row plain danger" data-act="reset-data" style="justify-content:center;text-align:center;font-weight:600">' +
+        (['Daten zurücksetzen', 'Alle Spiele, Spieler und Statistiken löschen?', 'Wirklich? Endgültig löschen'][ui.resetStep || 0]) + '</button></div>' +
+        (ui.resetStep ? '<button class="linkbtn" data-act="reset-cancel" style="margin:10px auto 0;display:block">Abbrechen</button>' : '');
     } else if (ui.sheet && ui.sheet.indexOf('player:') === 0) {
       var p = player(ui.sheet.slice(7));
       if (!p) return '';
@@ -616,7 +622,7 @@
     var act = b.getAttribute('data-act');
     {
       var hv = b.getAttribute('data-v');
-      haptic(act === 'do-finish' ? 'win' : /^(delete|remove)/.test(act) ? 'warn' :
+      haptic(act === 'do-finish' ? 'win' : /^(delete|remove|reset-data)/.test(act) ? 'warn' :
         act === 'pick' ? (hv === '0' ? 'strike' : ui.active && /^(kn|zk)$/.test(ui.active.key) ? 'kniffel' : 'pick') : 'tick');
     }
     var r = route();
@@ -626,6 +632,7 @@
     }
     var g = r.name === 'game' ? game(r.id) : null;
     if (act !== 'delete-game' && act !== 'delete-player') ui.confirmDel = false;
+    if (act !== 'reset-data') ui.resetStep = 0;
     if (act !== 'remove-from-game') ui.confirmRemove = null;
 
     switch (act) {
@@ -667,6 +674,11 @@
       case 'menu': ui.sheet = 'menu'; ui.active = null; break;
       case 'close-sheet': ui.sheet = null; break;
       case 'settings': ui.sheet = 'settings'; ui.flash = null; break;
+      case 'reset-cancel': break;
+      case 'reset-data':
+        ui.resetStep = (ui.resetStep || 0) + 1;
+        if (ui.resetStep >= 3) { db.players = []; db.games = []; save(); ui.resetStep = 0; ui.sheet = null; ui.flash = 'Alle Daten gelöscht'; }
+        break;
       case 'do-finish': g.finished = Date.now(); g.updated = Date.now(); save(); ui.sheet = null; ui.celebrate = g.id; break;
       case 'close-celebrate': ui.celebrate = null; break;
       case 'undo':
