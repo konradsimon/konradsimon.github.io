@@ -1,12 +1,12 @@
 {
-  "name": "Kniffel",
-  "short_name": "Kniffel",
+  "name": "Kniffelino",
+  "short_name": "Kniffelino",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F2F2F7",
-  "theme_color": "#F2F2F7",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "icons": [
     {
       "src": "icon-192.png",

@@ -22,7 +22,7 @@
   ];
   var EXTRA = { key: 'zk', label: 'Extra-Kniffel', type: 'extra' };
 
-  var COLORS = ['#E5739D', '#5B8DEF', '#B98A5E', '#8E6CDB', '#5DB37E', '#E88A3A', '#3FB3B0', '#E0604F', '#6C7A89', '#C7A13A'];
+  var COLORS = ['#1C1C1C', '#A8736A', '#6E6E6E', '#7E4F47', '#C29B92', '#3A3A3A', '#9A7A70', '#56423E', '#B9A39E', '#8C8C8C'];
   var ICONS = {
     star: '<path fill="currentColor" d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
     heart: '<path fill="currentColor" d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
@@ -69,7 +69,7 @@
   var ui = {
     active: null, sheet: null, confirmDel: false,
     ng: { name: '', rules: 'standard', sel: [], sort: 'recent' },
-    filter: 'all', search: '', statTab: 'players'
+    filter: 'all', search: '', statTab: 'players', openStats: {}, celebrate: null, undo: null
   };
   var root = document.getElementById('app');
 
@@ -89,6 +89,9 @@
     right: '<path d="M9 5l7 7-7 7"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    undo: '<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-1" transform="translate(0 -4)"/>',
+    cup: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9.5 18h5"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     az: '<path d="M4 17l3.5-10L11 17M5.3 13.5h4.4M14 7h6l-6 10h6"/>',
@@ -112,7 +115,7 @@
     var d = new Date(ts);
     return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + String(d.getFullYear()).slice(-2);
   }
-  function gtitle(g) { return g.name || ('Kniffel – ' + fmtDate(g.created)); }
+  function gtitle(g) { return g.name || ('Kniffelino – ' + fmtDate(g.created)); }
   function ago(ts) {
     var s = Math.max(0, Math.round((Date.now() - ts) / 1000));
     if (s < 60) return 'vor ' + s + ' Sekunde' + (s === 1 ? '' : 'n');
@@ -165,7 +168,7 @@
     var parts = h.split('/');
     return { name: parts[0] || 'home', id: parts[1] };
   }
-  function go(hash) { ui.active = null; ui.sheet = null; ui.confirmDel = false; location.hash = hash; }
+  function go(hash) { ui.active = null; ui.sheet = null; ui.confirmDel = false; ui.flash = null; ui.celebrate = null; location.hash = hash; }
 
   /* ---------- Views ---------- */
 
@@ -181,7 +184,7 @@
     var names = g.players.map(function (id) { return esc(pname(g, id)); }).join(', ');
     return '<button class="row" data-act="open" data-id="' + g.id + '">' +
       '<div class="gicon">' + svg(I.dice, 28, 1.8) + '</div>' +
-      '<div class="main"><div class="t">' + esc(gtitle(g)) + '</div><div class="s">Kniffel · ' + ago(g.updated) + '</div><div class="s2">' + names + '</div></div>' +
+      '<div class="main"><div class="t">' + esc(gtitle(g)) + '</div><div class="s">' + ago(g.updated) + '</div><div class="s2">' + names + '</div></div>' +
       (g.finished ? '<span class="pill done">Beendet</span>' : '<span class="pill">Laufend</span>') +
       '<span class="arrow">' + svg(I.right, 18, 2.4) + '</span></button>';
   }
@@ -195,7 +198,7 @@
       ['rules', 'Spielregeln', I.book, '#B98A5E', '']
     ];
     return '<div class="view"><div class="scroll">' +
-      '<div class="homehead"><div class="brand"><div class="gicon" style="width:52px;height:52px;border-radius:14px">' + svg(I.dice, 30, 1.8) + '</div><div><h1>Kniffel</h1><p>Spielmittel</p></div></div></div>' +
+      '<div class="homehead"><div class="brand"><div class="gicon" style="width:52px;height:52px;border-radius:14px">' + svg(I.dice, 30, 1.8) + '</div><div><h1>Kniffelino</h1><p>Der Würfelblock</p></div></div></div>' +
       '<div style="padding:20px 4px 0"><button class="primary" data-act="new">Neues Spiel</button></div>' +
       (running.length ? '<div class="label">Laufende Spiele</div><div class="card">' + running.map(gameRow).join('') + '</div>' : '') +
       '<div class="label">Mehr</div><div class="card">' + nav.map(function (n) {
@@ -205,6 +208,8 @@
       [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(function (t) {
         return '<button data-act="theme" data-v="' + t[0] + '" aria-pressed="' + (db.theme === t[0]) + '">' + t[1] + '</button>';
       }).join('') + '</div>' +
+      '<div class="label">Daten</div><div class="datarow"><button data-act="export">Backup sichern</button><label>Backup laden<input type="file" id="import" accept="application/json,.json" hidden></label></div>' +
+      (ui.flash ? '<p class="note" role="status">' + esc(ui.flash) + '</p>' : '') +
       '</div></div>';
   }
 
@@ -220,7 +225,7 @@
         '<span class="check' + (idx >= 0 ? ' on' : '') + '">' + (idx >= 0 ? '<span class="order">' + (idx + 1) + '</span>' : '') + '</span></button>';
     }).join('');
     return '<div class="view">' + topbar('Neues Spiel') + '<div class="scroll">' +
-      '<div class="hero"><div class="gicon">' + svg(I.dice, 64, 1.6) + '</div><h2>Kniffel</h2><p>Klassisches Würfelspiel</p></div>' +
+      '<div class="hero"><div class="gicon">' + svg(I.dice, 64, 1.6) + '</div><h2>Kniffelino</h2><p>Neue Runde</p></div>' +
       '<div class="label">Spielname (optional)</div><input class="field" id="ng-name" placeholder="z. B. Spieleabend Freitag" value="' + esc(ng.name) + '" autocomplete="off">' +
       '<div class="label">Regelvariante</div><div class="seg">' +
       '<button data-act="rules" data-v="standard" aria-pressed="' + (ng.rules === 'standard') + '">Standardregeln</button>' +
@@ -239,8 +244,14 @@
     var T = {}; g.players.forEach(function (id) { T[id] = totals(g, id); });
     var best = Math.max.apply(null, g.players.map(function (id) { return T[id].tot; }));
 
+    var turnId = null;
+    if (!g.finished) {
+      var filled = g.players.map(function (id) { return fields(g).filter(function (f) { return (g.s[id] || {})[f.key] !== undefined; }).length; });
+      var minF = Math.min.apply(null, filled);
+      if (minF < fields(g).length) turnId = g.players[filled.indexOf(minF)];
+    }
     var head = '<div class="pcard"><div class="grid" style="' + cols + '"><div class="glabel">Spieler</div>' +
-      g.players.map(function (id) { return '<div class="pname' + (best > 0 && T[id].tot === best ? ' lead' : '') + '">' + esc(pname(g, id)) + '</div>'; }).join('') + '</div></div>';
+      g.players.map(function (id) { return '<div class="pname' + (id === turnId ? ' turn' : (best > 0 && T[id].tot === best ? ' lead' : '')) + '"' + (id === turnId ? ' aria-label="' + esc(pname(g, id)) + ' ist dran"' : '') + '>' + esc(pname(g, id)) + '</div>'; }).join('') + '</div></div>';
 
     function cell(id, f) {
       var v = (g.s[id] || {})[f.key];
@@ -282,7 +293,7 @@
       sumrow('Gesamt', '', function (t) { return '<b>' + t.tot + '</b>'; }, 'total');
 
     return '<div class="view">' + topbar(gtitle(g), { solid: true, titleAct: 'menu', right: '<button class="round right" data-act="finish" aria-label="Spiel beenden">' + svg(I.flag, 24, 1.8) + '</button>' }) +
-      '<div class="scroll" data-keep="game-' + g.id + '"><div class="sheetwrap' + (n > 3 ? ' dense' : '') + '" style="min-width:' + ((n > 3 ? 100 : 118) + n * ((n > 3 ? 40 : 64) + 6) + 28) + 'px">' + html + '</div></div>' + sheetHtml(g) + '</div>';
+      '<div class="scroll" data-keep="game-' + g.id + '"><div class="sheetwrap' + (n > 3 ? ' dense' : '') + '" style="min-width:' + ((n > 3 ? 100 : 118) + n * ((n > 3 ? 40 : 64) + 6) + 28) + 'px">' + html + '</div></div>' + undoHtml(g) + sheetHtml(g) + celebrateHtml(g) + '</div>';
   }
 
   function sheetHtml(g) {
@@ -299,7 +310,7 @@
     } else if (ui.sheet === 'menu') {
       var others = db.players.filter(function (p) { return g.players.indexOf(p.id) < 0; });
       body = '<h3>Spiel</h3><div class="label" style="margin-top:0">Name</div>' +
-        '<input class="field" id="g-name" value="' + esc(g.name) + '" placeholder="' + esc('Kniffel – ' + fmtDate(g.created)) + '" autocomplete="off">' +
+        '<input class="field" id="g-name" value="' + esc(g.name) + '" placeholder="' + esc('Kniffelino – ' + fmtDate(g.created)) + '" autocomplete="off">' +
         '<div class="label">Spieler hinzufügen</div>' +
         '<form class="addline" data-form="add-to-game"><input class="field" id="gp-name" placeholder="Neuer Spieler…" autocomplete="off"><button class="addbtn" aria-label="Spieler hinzufügen">' + svg(I.plus, 20, 2.6) + '</button></form>' +
         (others.length ? '<div class="card" style="margin-top:12px">' + others.map(function (p) {
@@ -316,7 +327,7 @@
         COLORS.map(function (c) { return '<button data-act="p-color" data-v="' + c + '" aria-label="Farbe ' + c + '" style="width:40px;height:40px;border-radius:50%;background:' + c + ';' + (p.color === c ? 'box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)' : '') + '"></button>'; }).join('') + '</div>' +
         '<div class="card" style="margin-top:22px"><button class="row plain danger" data-act="delete-player" style="justify-content:center;font-weight:600">' + (ui.confirmDel ? 'Wirklich löschen?' : 'Spieler löschen') + '</button></div>';
     }
-    return '<div class="overlay"><button class="scrim" data-act="close-sheet" aria-label="Schließen"></button><div class="panel" role="dialog"><div class="grab"></div>' + body + '</div></div>';
+    return '<div class="overlay"><button class="scrim" data-act="close-sheet" aria-label="Schließen"></button><div class="panel" role="dialog"><div class="grab"></div><button class="x" data-act="close-sheet" aria-label="Schließen" style="position:absolute;top:14px;right:14px">' + svg(I.x, 16, 2.6) + '</button>' + body + '</div></div>';
   }
 
   function viewHistory() {
@@ -348,8 +359,8 @@
       var r = ranking(g);
       r.forEach(function (x) {
         var t = totals(g, x.id), s = g.s[x.id] || {};
-        var st = S[x.id] || (S[x.id] = { id: x.id, name: pname(g, x.id), games: 0, wins: 0, sum: 0, best: 0, kn: 0, bonus: 0 });
-        st.games++; st.sum += t.tot; st.best = Math.max(st.best, t.tot);
+        var st = S[x.id] || (S[x.id] = { id: x.id, name: pname(g, x.id), games: 0, wins: 0, sum: 0, best: 0, worst: Infinity, kn: 0, bonus: 0, up: 0 });
+        st.games++; st.sum += t.tot; st.best = Math.max(st.best, t.tot); st.worst = Math.min(st.worst, t.tot); st.up += t.up;
         if (x.place === 1 && g.players.length > 1) st.wins++;
         if (s.kn === 50) st.kn++;
         if (g.rules === 'house' && s.zk) st.kn += s.zk / 50;
@@ -357,7 +368,7 @@
         if (!high || t.tot > high.tot) high = { tot: t.tot, name: pname(g, x.id) };
       });
     });
-    var arr = Object.keys(S).map(function (k) { var s = S[k]; s.avg = Math.round(s.sum / s.games); return s; });
+    var arr = Object.keys(S).map(function (k) { var s = S[k]; s.avg = Math.round(s.sum / s.games); s.avgUp = Math.round(s.up / s.games); return s; });
     arr.sort(function (a, b) { return b.wins - a.wins || b.avg - a.avg; });
     return { done: done.length, high: high, players: arr };
   }
@@ -365,30 +376,34 @@
   function viewStats() {
     var st = computeStats();
     if (!st.done) return '<div class="view">' + topbar('') + '<div class="scroll"><div class="large">Statistiken</div><div class="empty">Noch keine beendeten Spiele</div></div></div>';
-    var mostWins = st.players.slice().sort(function (a, b) { return b.wins - a.wins; })[0];
-    var mostKn = st.players.slice().sort(function (a, b) { return b.kn - a.kn; })[0];
+    var mostWins = st.players.slice().sort(function (a, b) { return b.wins - a.wins || b.avg - a.avg; })[0];
     var maxAvg = Math.max.apply(null, st.players.map(function (p) { return p.avg; })) || 1;
     var ov = '<div class="ov">' +
-      '<div class="card"><b>' + st.done + '</b><span>Spiele beendet</span></div>' +
-      '<div class="card"><b>' + st.high.tot + '</b><span>Höchste Punktzahl</span><em>' + esc(st.high.name) + '</em></div>' +
+      '<div class="card"><b>' + st.done + '</b><span>Spiele</span></div>' +
+      '<div class="card"><b>' + st.high.tot + '</b><span>Rekord</span><em>' + esc(st.high.name) + '</em></div>' +
       '<div class="card"><b>' + mostWins.wins + '</b><span>Meiste Siege</span><em>' + esc(mostWins.name) + '</em></div></div>';
-    var bars = '<div class="label">Ø Punkte</div><div class="card"><div class="bars">' +
-      st.players.slice().sort(function (a, b) { return b.avg - a.avg; }).map(function (p) {
-        return '<div class="bar"><span class="n">' + esc(p.name) + '</span><span class="track"><span class="fill" style="display:block;width:' + Math.round(p.avg / maxAvg * 100) + '%"></span></span><span class="v">' + p.avg + '</span></div>';
-      }).join('') + '</div></div>';
-    var cards = '<div class="label">Spieler</div>' + st.players.map(function (p) {
-      var pl = player(p.id);
-      return '<div class="card" style="margin-bottom:12px"><div class="phead">' + avatar(pl) + '<div class="t">' + esc(p.name) + '</div></div><div class="statgrid">' +
-        '<div><b>' + p.games + '</b><span>Spiele</span></div>' +
-        '<div><b>' + p.wins + '</b><span>Siege</span></div>' +
-        '<div><b>' + Math.round(p.wins / p.games * 100) + ' %</b><span>Siegquote</span></div>' +
-        '<div><b>' + p.avg + '</b><span>Ø Punkte</span></div>' +
-        '<div><b>' + p.best + '</b><span>Bestwert</span></div>' +
-        '<div><b>' + p.kn + '</b><span>Kniffel</span></div>' +
-        '</div></div>';
+    var anyOpen = st.players.some(function (p) { return ui.openStats[p.id]; });
+    var rows = st.players.map(function (p, i) {
+      var open = !!ui.openStats[p.id];
+      return '<button class="acc" data-act="stat-toggle" data-id="' + p.id + '" aria-expanded="' + open + '">' +
+        '<span class="rank' + (i === 0 ? ' first' : '') + '">' + (i + 1) + '.</span>' + avatar(player(p.id)) +
+        '<span><span class="nm" style="display:block">' + esc(p.name) + '</span><span class="sub">' + p.wins + ' Sieg' + (p.wins === 1 ? '' : 'e') + ' · Ø ' + p.avg + '</span><span class="mini"><i style="width:' + Math.round(p.avg / maxAvg * 100) + '%"></i></span></span>' +
+        '<span class="chv">' + svg(I.right, 18, 2.4) + '</span></button>' +
+        (open ? '<div class="accbody"><div class="statgrid">' +
+          '<div><b>' + p.games + '</b><span>Spiele</span></div>' +
+          '<div><b>' + p.wins + '</b><span>Siege</span></div>' +
+          '<div><b>' + Math.round(p.wins / p.games * 100) + ' %</b><span>Siegquote</span></div>' +
+          '<div><b>' + p.avg + '</b><span>Ø Punkte</span></div>' +
+          '<div><b>' + p.best + '</b><span>Bestwert</span></div>' +
+          '<div><b>' + p.kn + '</b><span>Kniffel</span></div>' +
+          '<div><b>' + Math.round(p.bonus / p.games * 100) + ' %</b><span>Bonusquote</span></div>' +
+          '<div><b>' + p.avgUp + '</b><span>Ø oben</span></div>' +
+          '<div><b>' + p.worst + '</b><span>Schlechtester</span></div>' +
+          '</div></div>' : '');
     }).join('');
-    var knLine = mostKn && mostKn.kn ? '' : '';
-    return '<div class="view">' + topbar('') + '<div class="scroll" data-keep="stats"><div class="large">Statistiken</div>' + ov + bars + cards + knLine + '</div></div>';
+    return '<div class="view">' + topbar('') + '<div class="scroll" data-keep="stats"><div class="large">Statistiken</div>' + ov +
+      '<div class="label">Rangliste <button data-act="stat-all" data-v="' + (anyOpen ? 'close' : 'open') + '" style="color:var(--accent-text);font-size:15px;font-weight:600">' + (anyOpen ? 'Alle zuklappen' : 'Alle aufklappen') + '</button></div>' +
+      '<div class="card">' + rows + '</div></div></div>';
   }
 
   function viewPlayers() {
@@ -424,6 +439,105 @@
     return '<div class="view">' + topbar('') + '<div class="scroll"><div class="empty">Dieses Spiel gibt es nicht mehr.</div></div></div>';
   }
 
+
+  /* ---------- Extras ---------- */
+
+  var undoTimer = null;
+  function remember(g, id, key, prev) {
+    ui.undo = { g: g.id, id: id, key: key, prev: prev, t: Date.now() };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(function () { ui.undo = null; if (route().name === 'game') render(); }, 6000);
+  }
+  function undoHtml(g) {
+    if (!ui.undo || ui.undo.g !== g.id || ui.sheet || ui.celebrate) return '';
+    return '<button class="undo" data-act="undo">' + svg(I.undo, 18, 2.4) + 'Rückgängig</button>';
+  }
+
+  function celebrateHtml(g) {
+    if (ui.celebrate !== g.id) return '';
+    var r = ranking(g);
+    var top = r.filter(function (x) { return x.place === 1; });
+    var names = top.map(function (x) { return esc(pname(g, x.id)); });
+    var title = g.players.length === 1 ? names[0] + ' ist fertig!' : (top.length > 1 ? names.join(' & ') + ' gewinnen!' : names[0] + ' gewinnt!');
+    return '<div class="celebrate" data-act="close-celebrate"><canvas id="confetti" aria-hidden="true"></canvas>' +
+      '<div class="winner" role="dialog" aria-label="' + title + '"><div class="cup">' + svg(I.cup, 84, 1.6) + '</div><h2>' + title + '</h2><div class="pts">' + top[0].tot + ' Punkte</div>' +
+      (r.length > 1 ? '<div class="podium">' + r.slice(0, 3).map(function (x) { return '<div><b>' + x.place + '.</b><span>' + esc(pname(g, x.id)) + '</span><strong>' + x.tot + '</strong></div>'; }).join('') + '</div>' : '') +
+      '<button class="primary" data-act="close-celebrate">Weiter</button></div></div>';
+  }
+  var confettiRun = 0;
+  function startConfetti() {
+    var c = document.getElementById('confetti');
+    if (!c || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var run = ++confettiRun;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = c.clientWidth, H = c.clientHeight;
+    c.width = W * dpr; c.height = H * dpr;
+    var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    var cs = getComputedStyle(document.documentElement);
+    var cols = [cs.getPropertyValue('--accent').trim(), '#FFFFFF', '#1C1C1C', cs.getPropertyValue('--accent-soft').trim(), '#C29B92'];
+    var P = [];
+    for (var i = 0; i < 160; i++) {
+      P.push({ x: W / 2 + (Math.random() - 0.5) * 60, y: H * 0.42, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 15 - 5,
+        w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[i % cols.length] });
+    }
+    var start = performance.now();
+    (function frame(now) {
+      if (run !== confettiRun || !document.getElementById('confetti')) return;
+      var t = now - start;
+      ctx.clearRect(0, 0, W, H);
+      P.forEach(function (p) {
+        p.vy += 0.35; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+        ctx.globalAlpha = Math.max(0, 1 - t / 4200);
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)));
+        ctx.restore();
+      });
+      if (t < 4200) requestAnimationFrame(frame);
+    })(start);
+  }
+
+  function exportData() {
+    var json = JSON.stringify(db, null, 1);
+    var d = new Date();
+    var name = 'kniffelino-backup-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.json';
+    try {
+      var file = new File([json], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Kniffelino Backup' }).catch(function () {}); return; }
+    } catch (e) {}
+    var url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    var link = document.createElement('a'); link.href = url; link.download = name;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function importData(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var d = JSON.parse(fr.result);
+        if (!d || d.v !== 2 || !Array.isArray(d.games) || !Array.isArray(d.players)) throw new Error('format');
+        var pIds = {}; db.players.forEach(function (p) { pIds[p.id] = 1; });
+        var gIds = {}; db.games.forEach(function (g) { gIds[g.id] = 1; });
+        var addedG = 0;
+        d.players.forEach(function (p) { if (!pIds[p.id]) db.players.push(p); });
+        d.games.forEach(function (g) { if (!gIds[g.id]) { db.games.push(g); addedG++; } });
+        save(); ui.flash = addedG + ' Spiel' + (addedG === 1 ? '' : 'e') + ' importiert';
+      } catch (e) { ui.flash = 'Datei konnte nicht gelesen werden'; }
+      render();
+    };
+    fr.readAsText(file);
+  }
+
+  var wakeLock = null;
+  function keepAwake(on) {
+    try {
+      if (on && !wakeLock && navigator.wakeLock && document.visibilityState === 'visible') {
+        navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; l.addEventListener('release', function () { wakeLock = null; }); }).catch(function () {});
+      } else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () { keepAwake(route().name === 'game'); });
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
   /* ---------- Render ---------- */
 
   var scrollPos = {};
@@ -441,6 +555,8 @@
     root.innerHTML = html;
     var sc = root.querySelector('.scroll[data-keep]');
     if (sc && scrollPos[sc.getAttribute('data-keep')]) { var p = scrollPos[sc.getAttribute('data-keep')]; sc.scrollLeft = p[0]; sc.scrollTop = p[1]; }
+    keepAwake(r.name === 'game');
+    if (ui.celebrate && document.getElementById('confetti') && !document.getElementById('confetti').dataset.on) { document.getElementById('confetti').dataset.on = '1'; startConfetti(); }
   }
 
   /* ---------- Events ---------- */
@@ -483,13 +599,21 @@
         if (!g || !ui.active) return;
         var v = Number(b.getAttribute('data-v'));
         var cur = (g.s[ui.active.id] || {})[ui.active.key];
+        remember(g, ui.active.id, ui.active.key, cur);
         setScore(g, ui.active.id, ui.active.key, cur === v ? undefined : v);
         ui.active = null;
         break;
       case 'finish': ui.sheet = 'finish'; ui.active = null; break;
       case 'menu': ui.sheet = 'menu'; ui.active = null; break;
       case 'close-sheet': ui.sheet = null; break;
-      case 'do-finish': g.finished = Date.now(); g.updated = Date.now(); save(); break;
+      case 'do-finish': g.finished = Date.now(); g.updated = Date.now(); save(); ui.sheet = null; ui.celebrate = g.id; break;
+      case 'close-celebrate': ui.celebrate = null; break;
+      case 'undo':
+        if (ui.undo) { var ug = game(ui.undo.g); if (ug) setScore(ug, ui.undo.id, ui.undo.key, ui.undo.prev); ui.undo = null; }
+        break;
+      case 'export': exportData(); return;
+      case 'stat-toggle': var sid = b.getAttribute('data-id'); ui.openStats[sid] = !ui.openStats[sid]; break;
+      case 'stat-all': var allOpen = b.getAttribute('data-v') === 'open'; computeStats().players.forEach(function (p) { ui.openStats[p.id] = allOpen; }); break;
       case 'reopen': g.finished = null; g.updated = Date.now(); save(); ui.sheet = null; break;
       case 'add-existing':
         var pe = player(b.getAttribute('data-id'));
@@ -540,11 +664,13 @@
 
   root.addEventListener('change', function (e) {
     var t = e.target, r = route();
+    if (t.id === 'import' && t.files && t.files[0]) { importData(t.files[0]); return; }
     if (t.hasAttribute('data-num')) {
       var g = game(r.id); if (!g) return;
       var raw = t.value.trim();
       var v = raw === '' ? undefined : Math.max(0, Math.min(30, Math.round(Number(raw))));
       if (v !== undefined && isNaN(v)) v = undefined;
+      remember(g, t.getAttribute('data-id'), t.getAttribute('data-num'), (g.s[t.getAttribute('data-id')] || {})[t.getAttribute('data-num')]);
       setScore(g, t.getAttribute('data-id'), t.getAttribute('data-num'), v);
       render();
     } else if (t.id === 'g-name') {
