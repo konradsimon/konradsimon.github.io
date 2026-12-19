@@ -202,7 +202,7 @@
       ['players', 'Spieler', I.people, '#8E6CDB', db.players.length + ''],
       ['rules', 'Spielregeln', I.book, '#B98A5E', '']
     ];
-    return '<div class="view"><div class="scroll">' +
+    return '<div class="view"><div class="scroll" data-keep="home">' +
       '<div class="homehead"><div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#0A0A0A"/><rect x="4.5" y="4.5" width="15" height="15" rx="3.5" fill="#FFFFFF"/><g fill="#0A0A0A"><circle cx="8.6" cy="8.6" r="1.45"/><circle cx="15.4" cy="8.6" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="8.6" cy="15.4" r="1.45"/><circle cx="15.4" cy="15.4" r="1.45"/></g></svg><h1>Kniffelino</h1></div></div>' +
       '<div style="padding:20px 4px 0"><button class="primary" data-act="new">Neues Spiel</button></div>' +
       (running.length ? '<div class="label">Laufende Spiele</div><div class="card">' + running.map(gameRow).join('') + '</div>' : '') +
@@ -229,7 +229,7 @@
         '<div class="main"><div class="t">' + esc(p.name) + '</div></div>' +
         '<span class="check' + (idx >= 0 ? ' on' : '') + '">' + (idx >= 0 ? '<span class="order">' + (idx + 1) + '</span>' : '') + '</span></button>';
     }).join('');
-    return '<div class="view">' + topbar('Neues Spiel') + '<div class="scroll">' +
+    return '<div class="view">' + topbar('Neues Spiel') + '<div class="scroll" data-keep="new">' +
       '<div class="hero"><div class="gicon">' + svg(I.dice, 64, 1.6) + '</div><h2>Kniffelino</h2><p>Neue Runde</p></div>' +
       '<div class="label">Spielname (optional)</div><input class="field" id="ng-name" placeholder="z. B. Spieleabend Freitag" value="' + esc(ng.name) + '" autocomplete="off">' +
       '<div class="label">Regelvariante</div><div class="seg">' +
@@ -443,7 +443,7 @@
       ['Chance', 'Beliebiger Wurf. Summe aller Würfel.'],
       ['Hausregeln', 'Jeder weitere Kniffel bringt 50 Extrapunkte.']
     ];
-    return '<div class="view">' + topbar('') + '<div class="scroll"><div class="large">Spielregeln</div><div class="card">' +
+    return '<div class="view">' + topbar('') + '<div class="scroll" data-keep="rules"><div class="large">Spielregeln</div><div class="card">' +
       rows.map(function (r) { return '<div class="row plain" style="display:block"><div class="t">' + r[0] + '</div><div class="s" style="white-space:normal;line-height:1.4">' + r[1] + '</div></div>'; }).join('') +
       '</div></div></div>';
   }
@@ -554,6 +554,20 @@
   /* ---------- Render ---------- */
 
   var scrollPos = {};
+  var hapEl = null;
+  function haptic() {
+    try {
+      if (navigator.vibrate) { navigator.vibrate(8); return; }
+      if (!hapEl) {
+        hapEl = document.createElement('label');
+        hapEl.innerHTML = '<input type="checkbox" switch>';
+        hapEl.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
+        document.body.appendChild(hapEl);
+      }
+      hapEl.click();
+    } catch (e) {}
+  }
+
   function render() {
     var old = root.querySelector('.scroll[data-keep]');
     if (old) scrollPos[old.getAttribute('data-keep')] = [old.scrollLeft, old.scrollTop];
@@ -584,6 +598,7 @@
     var b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-act');
+    if (/^(pick|cell|start|p-icon|p-color|toggle-sel|do-finish|remove-from-game|delete-player|delete-game|add-existing|undo|theme|seg|rules)/.test(act)) haptic();
     var r = route();
     if (act === 'cell' || act === 'pick') {
       var anc = act === 'cell' ? b : (ui.active && root.querySelector('[data-act="cell"][data-id="' + ui.active.id + '"][data-key="' + ui.active.key + '"]'));
@@ -598,7 +613,7 @@
         if (r.name === 'game' || r.name === 'new') go(''); else if (history.length > 1) history.back(); else go('');
         return;
       case 'new':
-        ui.ng = { name: '', rules: 'standard', sel: [], sort: 'recent' }; go('new'); return;
+        ui.ng = { name: '', rules: 'standard', sel: [], sort: 'recent' }; delete scrollPos.new; go('new'); return;
       case 'nav': go(b.getAttribute('data-to')); return;
       case 'open': go('game/' + b.getAttribute('data-id')); return;
       case 'theme': db.theme = b.getAttribute('data-v'); save(); applyTheme(); break;
@@ -667,6 +682,7 @@
   });
 
   root.addEventListener('submit', function (e) {
+    haptic();
     e.preventDefault();
     var form = e.target.getAttribute('data-form');
     var input = e.target.querySelector('input');
