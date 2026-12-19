@@ -88,6 +88,7 @@
   var I = {
     back: '<path d="M15 5l-7 7 7 7"/>',
     chev: '<path d="M7 10l5 5 5-5"/>',
+    more: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
     right: '<path d="M9 5l7 7-7 7"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -105,9 +106,15 @@
     moon: '<path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/>',
     book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>'
   };
+  function firstGrapheme(s) {
+    s = (s || '').trim(); if (!s) return '';
+    try { if (window.Intl && Intl.Segmenter) return new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(s)[Symbol.iterator]().next().value.segment; } catch (e) {}
+    return Array.from(s)[0];
+  }
   function avatar(p, sm) {
     p = p || { color: '#8E8E93', icon: 'dice' };
     var s = sm ? 16 : 24;
+    if (p.emoji) return '<div class="avatar emoji' + (sm ? ' sm' : '') + '" style="background:' + p.color + '"><span>' + esc(p.emoji) + '</span></div>';
     return '<div class="avatar' + (sm ? ' sm' : '') + '" style="background:' + p.color + '"><svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[p.icon] || ICONS.dice) + '</svg></div>';
   }
   function player(id) { return db.players.filter(function (p) { return p.id === id; })[0]; }
@@ -197,25 +204,20 @@
   function viewHome() {
     var running = db.games.filter(function (g) { return !g.finished; }).sort(function (a, b) { return b.updated - a.updated; }).slice(0, 3);
     var nav = [
-      ['history', 'Spielverlauf', I.list, '#5B8DEF', db.games.length + ' Spiele'],
+      ['history', 'Spielverlauf', I.list, '#5B8DEF', db.games.length + (db.games.length === 1 ? ' Spiel' : ' Spiele')],
       ['stats', 'Statistiken', I.chart, '#5DB37E', ''],
       ['players', 'Spieler', I.people, '#8E6CDB', db.players.length + ''],
       ['rules', 'Spielregeln', I.book, '#B98A5E', '']
     ];
-    return '<div class="view"><div class="scroll" data-keep="home">' +
-      '<div class="homehead"><div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#0A0A0A"/><rect x="4.5" y="4.5" width="15" height="15" rx="3.5" fill="#FFFFFF"/><g fill="#0A0A0A"><circle cx="8.6" cy="8.6" r="1.45"/><circle cx="15.4" cy="8.6" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="8.6" cy="15.4" r="1.45"/><circle cx="15.4" cy="15.4" r="1.45"/></g></svg><h1>Kniffelino</h1></div></div>' +
-      '<div style="padding:20px 4px 0"><button class="primary" data-act="new">Neues Spiel</button></div>' +
+    return '<div class="view"><div class="scroll" data-keep="home" style="padding-bottom:calc(110px + env(safe-area-inset-bottom))">' +
+      '<div class="homehead"><div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#0A0A0A"/><rect x="4.5" y="4.5" width="15" height="15" rx="3.5" fill="#FFFFFF"/><g fill="#0A0A0A"><circle cx="8.6" cy="8.6" r="1.45"/><circle cx="15.4" cy="8.6" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="8.6" cy="15.4" r="1.45"/><circle cx="15.4" cy="15.4" r="1.45"/></g></svg><h1>Kniffelino</h1>' +
+      '<button class="morebtn" data-act="settings" aria-label="Einstellungen">' + svg(I.more, 22, 2) + '</button></div></div>' +
       (running.length ? '<div class="label">Laufende Spiele</div><div class="card">' + running.map(gameRow).join('') + '</div>' : '') +
-      '<div class="card" style="margin-top:20px">' + nav.map(function (n) {
+      '<div class="card nav" style="margin-top:' + (running.length ? '20px' : '24px') + '">' + nav.map(function (n) {
         return '<button class="row" data-act="nav" data-to="' + n[0] + '" style="min-height:52px"><div class="navicon" style="background:' + n[3] + '">' + svg(n[2], 18, 2.2) + '</div><div class="main"><div class="t">' + n[1] + '</div></div>' + (n[4] ? '<span style="color:var(--muted)">' + n[4] + '</span>' : '') + '<span class="arrow">' + svg(I.right, 18, 2.4) + '</span></button>';
       }).join('') + '</div>' +
-      '<div class="label">Darstellung</div><div class="seg" role="group" aria-label="Darstellung">' +
-      [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(function (t) {
-        return '<button data-act="theme" data-v="' + t[0] + '" aria-pressed="' + (db.theme === t[0]) + '">' + t[1] + '</button>';
-      }).join('') + '</div>' +
-      '<div class="label">Daten</div><div class="datarow"><button data-act="export">Backup sichern</button><label>Backup laden<input type="file" id="import" accept="application/json,.json" hidden></label></div>' +
-      (ui.flash ? '<p class="note" role="status">' + esc(ui.flash) + '</p>' : '') +
-      '</div></div>';
+      (ui.flash && !ui.sheet ? '<p class="note" role="status">' + esc(ui.flash) + '</p>' : '') +
+      '</div><div class="bottombar"><button class="primary" data-act="new">Neues Spiel</button></div>' + sheetHtml(null) + '</div>';
   }
 
   function viewNew() {
@@ -262,7 +264,7 @@
       var v = (g.s[id] || {})[f.key];
       var act = ui.active && ui.active.id === id && ui.active.key === f.key;
       if (f.type === 'num') {
-        return '<input class="cellbtn" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="30" placeholder="–" value="' + (v === undefined ? '' : v) + '" data-num="' + f.key + '" data-id="' + id + '" aria-label="' + f.label + ', ' + esc(pname(g, id)) + '"' + (g.finished ? ' disabled' : '') + '>';
+        return '<input class="cellbtn" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="30" placeholder=" " value="' + (v === undefined ? '' : v) + '" data-num="' + f.key + '" data-id="' + id + '" aria-label="' + f.label + ', ' + esc(pname(g, id)) + '"' + (g.finished ? ' disabled' : '') + '>';
       }
       var cls = 'cellbtn' + (act ? ' active' : '') + (v === 0 ? ' struck' : '');
       var txt = v === undefined ? '<i class="dash"></i>' : String(v);
@@ -328,12 +330,20 @@
           return '<button class="row" data-act="add-existing" data-id="' + p.id + '">' + avatar(p) + '<div class="main"><div class="t">' + esc(p.name) + '</div></div><span style="color:var(--accent)">' + svg(I.plus, 20, 2.4) + '</span></button>';
         }).join('') + '</div>' : '') +
         '<div class="card" style="margin-top:22px"><button class="row plain danger" data-act="delete-game" style="justify-content:center;font-weight:600">' + (ui.confirmDel ? 'Wirklich löschen?' : 'Spiel löschen') + '</button></div>';
+    } else if (ui.sheet === 'settings') {
+      body = '<h3>Einstellungen</h3><div class="label" style="margin-top:0">Darstellung</div><div class="seg" role="group" aria-label="Darstellung">' +
+        [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(function (t) {
+          return '<button data-act="theme" data-v="' + t[0] + '" aria-pressed="' + (db.theme === t[0]) + '">' + t[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="label">Daten</div><div class="datarow"><button data-act="export">Backup sichern</button><label class="importbtn">Backup laden<input type="file" id="import" accept="application/json,.json" hidden></label></div>' +
+        (ui.flash ? '<p class="note" role="status">' + esc(ui.flash) + '</p>' : '');
     } else if (ui.sheet && ui.sheet.indexOf('player:') === 0) {
       var p = player(ui.sheet.slice(7));
       if (!p) return '';
       body = '<h3>Spieler</h3><input class="field" id="p-name" value="' + esc(p.name) + '" autocomplete="off">' +
         '<div class="label">Symbol</div><div class="card" style="padding:12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;justify-items:center">' +
-        ICON_KEYS.map(function (k) { return '<button data-act="p-icon" data-v="' + k + '" aria-label="Symbol ' + k + '" style="border-radius:50%;' + (p.icon === k ? 'box-shadow:0 0 0 3px var(--accent)' : '') + '">' + avatar({ color: p.color, icon: k }) + '</button>'; }).join('') + '</div>' +
+        ICON_KEYS.map(function (k) { return '<button data-act="p-icon" data-v="' + k + '" aria-label="Symbol ' + k + '" style="border-radius:50%;' + (!p.emoji && p.icon === k ? 'box-shadow:0 0 0 3px var(--accent)' : '') + '">' + avatar({ color: p.color, icon: k }) + '</button>'; }).join('') + '</div>' +
+        '<input class="field emojifield' + (p.emoji ? ' on' : '') + '" id="p-emoji" value="' + esc(p.emoji || '') + '" placeholder="Oder eigenes Emoji 🙂" autocomplete="off" style="margin-top:12px">' +
         '<div class="label">Farbe</div><div class="card" style="padding:12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;justify-items:center">' +
         COLORS.map(function (c) { return '<button data-act="p-color" data-v="' + c + '" aria-label="Farbe ' + c + '" style="width:40px;height:40px;border-radius:50%;background:' + c + ';' + (p.color === c ? 'box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)' : '') + '"></button>'; }).join('') + '</div>' +
         '<div class="card" style="margin-top:22px"><button class="row plain danger" data-act="delete-player" style="justify-content:center;font-weight:600">' + (ui.confirmDel ? 'Wirklich löschen?' : 'Spieler löschen') + '</button></div>';
@@ -656,6 +666,7 @@
       case 'finish': ui.sheet = 'finish'; ui.active = null; break;
       case 'menu': ui.sheet = 'menu'; ui.active = null; break;
       case 'close-sheet': ui.sheet = null; break;
+      case 'settings': ui.sheet = 'settings'; ui.flash = null; break;
       case 'do-finish': g.finished = Date.now(); g.updated = Date.now(); save(); ui.sheet = null; ui.celebrate = g.id; break;
       case 'close-celebrate': ui.celebrate = null; break;
       case 'undo':
@@ -679,7 +690,7 @@
         break;
       case 'filter': ui.filter = b.getAttribute('data-v'); break;
       case 'edit-player': ui.sheet = 'player:' + b.getAttribute('data-id'); break;
-      case 'p-icon': var pi = player(ui.sheet.slice(7)); if (pi) { pi.icon = b.getAttribute('data-v'); save(); } break;
+      case 'p-icon': var pi = player(ui.sheet.slice(7)); if (pi) { pi.icon = b.getAttribute('data-v'); delete pi.emoji; save(); } break;
       case 'p-color': var pc = player(ui.sheet.slice(7)); if (pc) { pc.color = b.getAttribute('data-v'); save(); } break;
       case 'delete-player':
         if (!ui.confirmDel) { ui.confirmDel = true; break; }
@@ -715,6 +726,10 @@
   root.addEventListener('input', function (e) {
     var t = e.target;
     if (t.id === 'ng-name') ui.ng.name = t.value;
+    if (t.id === 'p-emoji' && ui.sheet) {
+      var pe = player(ui.sheet.slice(7));
+      if (pe) { var em = firstGrapheme(t.value); if (em) pe.emoji = em; else delete pe.emoji; save(); }
+    }
     if (t.id === 'p-name' && ui.sheet) { var pp = player(ui.sheet.slice(7)); if (pp && t.value.trim()) { pp.name = t.value.replace(/\s+/g, ' ').trim(); save(); } }
     if (t.id === 'g-name') { var gg2 = game(route().id); if (gg2) { gg2.name = t.value.replace(/\s+/g, ' ').trim(); save(); } }
     if (t.id === 'search') { ui.search = t.value; var l = document.getElementById('histlist'); if (l) l.innerHTML = historyList(); }
@@ -723,6 +738,7 @@
   root.addEventListener('change', function (e) {
     var t = e.target, r = route();
     if (t.id === 'import' && t.files && t.files[0]) { importData(t.files[0]); return; }
+    if (t.id === 'p-emoji') { render(); return; }
     if (t.hasAttribute('data-num')) {
       var g = game(r.id); if (!g) return;
       var raw = t.value.trim();
