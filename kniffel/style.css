@@ -300,3 +300,25 @@ html, body { overflow: hidden; }
 .date b { font-size: 19px; line-height: 1; }
 .date small { font-size: 12px; margin-top: 3px; }
 .dense .sumv small { white-space: nowrap; font-size: 11px; letter-spacing: -0.02em; }
+
+/* v6: Block ohne Haarlinien, einheitliche Rundungen */
+.pname.turn::after { display: none; }
+.pname.turn { color: var(--accent-text); font-weight: 800; }
+.scard, .pcard { border-radius: 16px; }
+.scard .srow:first-child { border-radius: 16px 16px 0 0; }
+.scard .srow:last-child { border-radius: 0 0 16px 16px; }
+.srow + .srow::before { display: none; }
+.srow { padding: 3px 0; }
+.scard .srow:first-child { padding-top: 8px; }
+.scard .srow:last-child { padding-bottom: 8px; }
+.srow .glabel { margin-top: -3px; margin-bottom: -3px; padding-top: 3px; padding-bottom: 3px; }
+.cellbtn, input.cellbtn, .chips button { border-radius: 10px; }
+.cellbtn, input.cellbtn { border: none; background: var(--cell); }
+:root { --cell: #F0EFEE; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cell: #242424; } }
+:root[data-theme="dark"] { --cell: #242424; }
+.pcard { box-shadow: 0 -16px 0 0 var(--bg); margin-top: 12px; }
+.sec { margin: 20px 4px 8px; }
+.grab { width: 44px; height: 5px; margin: -6px auto 14px; padding: 0; }
+.panel { touch-action: pan-y; }
+.undo svg { flex-shrink: 0; }
