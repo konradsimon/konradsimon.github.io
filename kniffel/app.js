@@ -118,6 +118,7 @@
   function gtitle(g) { return g.name || ('Kniffelino – ' + fmtDate(g.created)); }
   function ago(ts) {
     var s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (s < 10) return 'gerade eben';
     if (s < 60) return 'vor ' + s + ' Sekunde' + (s === 1 ? '' : 'n');
     var m = Math.round(s / 60); if (m < 60) return 'vor ' + m + ' Minute' + (m === 1 ? '' : 'n');
     var h = Math.round(m / 60); if (h < 24) return 'vor ' + h + ' Stunde' + (h === 1 ? '' : 'n');
@@ -180,10 +181,12 @@
       (opts.right || '<div></div>') + '</div>';
   }
 
+  var MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  function dateBadge(ts) { var d = new Date(ts); return '<div class="date"><b>' + d.getDate() + '</b><small>' + MONTHS[d.getMonth()] + '</small></div>'; }
   function gameRow(g) {
     var names = g.players.map(function (id) { return esc(pname(g, id)); }).join(', ');
     return '<button class="row" data-act="open" data-id="' + g.id + '">' +
-      '<div class="gicon">' + svg(I.dice, 28, 1.8) + '</div>' +
+      dateBadge(g.created) +
       '<div class="main"><div class="t">' + esc(gtitle(g)) + '</div><div class="s">' + ago(g.updated) + '</div><div class="s2">' + names + '</div></div>' +
       (g.finished ? '<span class="pill done">Beendet</span>' : '<span class="pill">Laufend</span>') +
       '<span class="arrow">' + svg(I.right, 18, 2.4) + '</span></button>';
@@ -198,7 +201,7 @@
       ['rules', 'Spielregeln', I.book, '#B98A5E', '']
     ];
     return '<div class="view"><div class="scroll">' +
-      '<div class="homehead"><div class="brand"><div class="gicon" style="width:52px;height:52px;border-radius:14px">' + svg(I.dice, 30, 1.8) + '</div><div><h1>Kniffelino</h1><p>Der Würfelblock</p></div></div></div>' +
+      '<div class="homehead"><div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="var(--text)"/><g fill="var(--bg)"><circle cx="8" cy="8" r="1.7"/><circle cx="16" cy="8" r="1.7"/><circle cx="8" cy="16" r="1.7"/><circle cx="16" cy="16" r="1.7"/></g><circle cx="12" cy="12" r="1.9" fill="var(--accent)"/></svg><h1>Kniffelino</h1></div></div>' +
       '<div style="padding:20px 4px 0"><button class="primary" data-act="new">Neues Spiel</button></div>' +
       (running.length ? '<div class="label">Laufende Spiele</div><div class="card">' + running.map(gameRow).join('') + '</div>' : '') +
       '<div class="label">Mehr</div><div class="card">' + nav.map(function (n) {
@@ -286,13 +289,13 @@
 
     var html = head +
       '<div class="sec">Oberer Teil</div><div class="scard">' + UPPER.map(srow).join('') + '</div>' +
-      sumrow('Zwischensumme', 'Bonus bei ≥ 63', function (t) {
-        return '<b>' + t.up + '</b>' + (t.bonus ? '<small class="ok">+35 Bonus</small>' : '<small>' + t.up + '/63</small>');
+      sumrow('Summe oben', 'Bonus ab 63', function (t) {
+        return '<b>' + t.up + '</b>' + (t.bonus ? '<small class="ok">+35</small>' : '<small>noch ' + (63 - t.up) + '</small>');
       }) +
       '<div class="sec">Unterer Teil</div><div class="scard">' + lower.map(srow).join('') + '</div>' +
       sumrow('Gesamt', '', function (t) { return '<b>' + t.tot + '</b>'; }, 'total');
 
-    return '<div class="view">' + topbar(gtitle(g), { solid: true, titleAct: 'menu', right: '<button class="round right" data-act="finish" aria-label="Spiel beenden">' + svg(I.flag, 24, 1.8) + '</button>' }) +
+    return '<div class="view">' + topbar(gtitle(g), { solid: true, titleAct: 'menu', right: '<button class="endbtn" data-act="finish">' + (g.finished ? 'Ergebnis' : 'Ende') + '</button>' }) +
       '<div class="scroll" data-keep="game-' + g.id + '"><div class="sheetwrap' + (n > 3 ? ' dense' : '') + '" style="min-width:' + ((n > 3 ? 100 : 118) + n * ((n > 3 ? 40 : 64) + 6) + 28) + 'px">' + html + '</div></div>' + undoHtml(g) + sheetHtml(g) + celebrateHtml(g) + '</div>';
   }
 
@@ -556,6 +559,12 @@
     var sc = root.querySelector('.scroll[data-keep]');
     if (sc && scrollPos[sc.getAttribute('data-keep')]) { var p = scrollPos[sc.getAttribute('data-keep')]; sc.scrollLeft = p[0]; sc.scrollTop = p[1]; }
     keepAwake(r.name === 'game');
+    if (ui.anchor) {
+      var el = root.querySelector('[data-act="cell"][data-id="' + ui.anchor.id + '"][data-key="' + ui.anchor.key + '"]');
+      var scr = root.querySelector('.scroll');
+      if (el && scr) scr.scrollTop += el.getBoundingClientRect().top - ui.anchor.top;
+      ui.anchor = null;
+    }
     if (ui.celebrate && document.getElementById('confetti') && !document.getElementById('confetti').dataset.on) { document.getElementById('confetti').dataset.on = '1'; startConfetti(); }
   }
 
@@ -566,6 +575,10 @@
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-act');
     var r = route();
+    if (act === 'cell' || act === 'pick') {
+      var anc = act === 'cell' ? b : (ui.active && root.querySelector('[data-act="cell"][data-id="' + ui.active.id + '"][data-key="' + ui.active.key + '"]'));
+      if (anc) ui.anchor = { id: anc.getAttribute('data-id'), key: anc.getAttribute('data-key'), top: anc.getBoundingClientRect().top };
+    }
     var g = r.name === 'game' ? game(r.id) : null;
     if (act !== 'delete-game' && act !== 'delete-player') ui.confirmDel = false;
 

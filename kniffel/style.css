@@ -275,3 +275,28 @@ input.cellbtn:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); 
 .datarow { display: flex; gap: 10px; }
 .datarow button, .datarow label { flex: 1; height: 46px; border-radius: 12px; background: var(--card); display: flex; align-items: center; justify-content: center; font-weight: 500; cursor: pointer; }
 .note { font-size: 13px; color: var(--muted); margin: 8px 4px 0; }
+
+/* v5: Feinschliff */
+html, body { overflow: hidden; }
+#app { position: fixed; inset: 0; height: 100dvh; margin: 0 auto; }
+.scroll { overscroll-behavior: contain; }
+.srow { padding: 4px 0; }
+.srow .glabel { margin-top: -4px; margin-bottom: -4px; padding-top: 4px; padding-bottom: 4px; font-size: 17px; }
+.dense .srow .glabel { font-size: 15px; }
+.cellbtn, .dense .cellbtn { height: 38px; font-size: 17px; }
+.chips { grid-column: 1 / -1; flex-wrap: nowrap; gap: 6px; margin: 6px 0 4px; position: sticky; left: 14px; width: min(100%, 440px); }
+.chips button, .chips button.wide { flex: 1 1 0; min-width: 0; max-width: none; height: 40px; padding: 0; font-size: 17px; }
+.sec { font-size: 15px; font-weight: 700; margin: 22px 4px 8px; }
+.sumrow { padding: 10px 0; }
+.topbar { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px; padding-left: 6px; }
+.round { border: none; box-shadow: none; background: transparent; width: 44px; height: 44px; border-radius: 12px; }
+.title { justify-self: start; font-weight: 700; }
+.endbtn { height: 36px; padding: 0 14px; border-radius: 18px; border: 1.5px solid var(--text); font-weight: 600; font-size: 15px; justify-self: end; }
+.homehead { padding: calc(24px + env(safe-area-inset-top)) 4px 0; }
+.homehead .brand { display: flex; align-items: center; gap: 12px; }
+.homehead .mark { width: 44px; height: 44px; flex-shrink: 0; }
+.homehead h1 { margin: 0; font-size: 32px; line-height: 1; letter-spacing: -0.02em; }
+.date { width: 46px; height: 50px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.date b { font-size: 19px; line-height: 1; }
+.date small { font-size: 12px; margin-top: 3px; }
+.dense .sumv small { white-space: nowrap; font-size: 11px; letter-spacing: -0.02em; }

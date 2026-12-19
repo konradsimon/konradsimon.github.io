@@ -1,5 +1,5 @@
 // Kniffelino: online immer die neueste Version laden, offline aus dem Cache
-const CACHE = 'kniffelino-v4';
+const CACHE = 'kniffelino-v5';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
