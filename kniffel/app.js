@@ -214,10 +214,10 @@
       '<button class="morebtn" data-act="settings" aria-label="Einstellungen">' + svg(I.more, 22, 2) + '</button></div></div>' +
       (running.length ? '<div class="label">Laufende Spiele</div><div class="card">' + running.map(gameRow).join('') + '</div>' : '') +
       (db.games.length === 0 && !running.length
-        ? '<div class="firststart"><div class="bigdie"><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="8" cy="8" r="1.5"/><circle cx="16" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8" cy="16" r="1.5"/><circle cx="16" cy="16" r="1.5"/></g></svg></div><h2>Bereit für die erste Runde?</h2><p>Spieler anlegen, würfeln, eintragen.</p>' +
+        ? '<div class="firststart"><div class="bigdie"><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="8" cy="8" r="1.5"/><circle cx="16" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8" cy="16" r="1.5"/><circle cx="16" cy="16" r="1.5"/></g></svg></div><h2>Bereit für die erste Runde?</h2>' +
           '<button class="linkbtn" data-act="nav" data-to="rules">Spielregeln ansehen</button></div>'
         : '<div class="tiles">' + nav.map(function (n) {
-            return '<button class="tile" data-act="nav" data-to="' + n[0] + '"><span class="ticon">' + svg(n[2], 22, 2.2) + '</span><span class="tt">' + n[1] + '</span>' + (n[4] ? '<span class="ts">' + n[4] + '</span>' : '<span class="ts">&nbsp;</span>') + '</button>';
+            return '<button class="tile" data-act="nav" data-to="' + n[0] + '"><span class="ticon">' + svg(n[2], 22, 2.2) + '</span><span class="tt">' + n[1] + '</span>' + '' + '</button>';
           }).join('') + '</div>') +
       (ui.flash && !ui.sheet ? '<p class="note" role="status">' + esc(ui.flash) + '</p>' : '') +
       '</div><div class="bottombar"><button class="primary" data-act="new">Neues Spiel</button></div>' + sheetHtml(null) + '</div>';
@@ -379,58 +379,71 @@
   }
 
   function computeStats() {
-    var done = db.games.filter(function (g) { return g.finished; });
-    var S = {};
-    var high = null;
+    var done = db.games.filter(function (g) { return g.finished; }).sort(function (a, b) { return a.finished - b.finished; });
+    var S = {}, high = null, highUp = null, totalKn = 0, totalPts = 0, entries = 0;
     done.forEach(function (g) {
       var r = ranking(g);
       r.forEach(function (x) {
         if (!player(x.id)) return;
         var t = totals(g, x.id), s = g.s[x.id] || {};
-        var st = S[x.id] || (S[x.id] = { id: x.id, name: pname(g, x.id), games: 0, wins: 0, sum: 0, best: 0, worst: Infinity, kn: 0, bonus: 0, up: 0 });
-        st.games++; st.sum += t.tot; st.best = Math.max(st.best, t.tot); st.worst = Math.min(st.worst, t.tot); st.up += t.up;
-        if (x.place === 1 && g.players.length > 1) st.wins++;
-        if (s.kn === 50) st.kn++;
-        if (g.rules === 'house' && s.zk) st.kn += s.zk / 50;
-        if (t.bonus) st.bonus++;
-        if (!high || t.tot > high.tot) high = { tot: t.tot, name: pname(g, x.id) };
+        var st = S[x.id] || (S[x.id] = { id: x.id, games: 0, wins: 0, sum: 0, best: 0, worst: Infinity, kn: 0, bonus: 0, up: 0, strikes: 0, streak: 0, bestStreak: 0 });
         st.name = pname(g, x.id);
+        st.games++; st.sum += t.tot; st.best = Math.max(st.best, t.tot); st.worst = Math.min(st.worst, t.tot); st.up += t.up;
+        var won = x.place === 1 && g.players.length > 1;
+        if (won) { st.wins++; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); } else st.streak = 0;
+        var k = (s.kn === 50 ? 1 : 0) + (g.rules === 'house' && s.zk ? s.zk / 50 : 0);
+        st.kn += k; totalKn += k;
+        if (t.bonus) st.bonus++;
+        fields(g).forEach(function (f) { if (s[f.key] === 0) st.strikes++; });
+        totalPts += t.tot; entries++;
+        if (!high || t.tot > high.v) high = { v: t.tot, name: st.name };
+        if (!highUp || t.up > highUp.v) highUp = { v: t.up, name: st.name };
       });
     });
     var arr = Object.keys(S).map(function (k) { var s = S[k]; s.avg = Math.round(s.sum / s.games); s.avgUp = Math.round(s.up / s.games); return s; });
     arr.sort(function (a, b) { return b.wins - a.wins || b.avg - a.avg; });
-    return { done: done.length, high: high, players: arr };
+    function top(key) {
+      var b = arr.slice().sort(function (x, y) { return y[key] - x[key]; })[0];
+      return b && b[key] > 0 ? { v: b[key], name: b.name } : null;
+    }
+    return {
+      done: done.length, players: arr, high: high, highUp: highUp, totalKn: totalKn,
+      avgAll: entries ? Math.round(totalPts / entries) : 0,
+      wins: top('wins'), kn: top('kn'), avg: top('avg'), streak: top('bestStreak'), bonus: top('bonus'), strikes: top('strikes')
+    };
   }
 
   function viewStats() {
     var st = computeStats();
     if (!st.done) return '<div class="view">' + topbar('') + '<div class="scroll"><div class="large">Statistiken</div><div class="empty">Noch keine beendeten Spiele</div></div></div>';
-    var mostWins = st.players.slice().sort(function (a, b) { return b.wins - a.wins || b.avg - a.avg; })[0];
+    function rec(label, r, plain) {
+      return '<div class="rec"><span class="rl">' + label + '</span><b>' + (r ? (plain ? r : r.v) : '–') + '</b>' + (r && !plain ? '<em>' + esc(r.name) + '</em>' : '<em>&nbsp;</em>') + '</div>';
+    }
+    var recs = '<div class="recs">' +
+      rec('Spiele', st.done, true) + rec('Ø Punkte', st.avgAll, true) +
+      rec('Rekord', st.high) + rec('Meiste Siege', st.wins) +
+      rec('Meiste Kniffel', st.kn) + rec('Kniffel gesamt', st.totalKn || '0', true) +
+      rec('Bester Schnitt', st.avg) + rec('Längste Siegesserie', st.streak) +
+      rec('Bestes Oben', st.highUp) + rec('Meiste Boni', st.bonus) +
+      '</div>';
     var maxAvg = Math.max.apply(null, st.players.map(function (p) { return p.avg; })) || 1;
-    var ov = '<div class="ov">' +
-      '<div class="card"><b>' + st.done + '</b><span>Spiele</span></div>' +
-      '<div class="card"><b>' + st.high.tot + '</b><span>Rekord</span><em>' + esc(st.high.name) + '</em></div>' +
-      '<div class="card"><b>' + mostWins.wins + '</b><span>Meiste Siege</span><em>' + esc(mostWins.name) + '</em></div></div>';
     var anyOpen = st.players.some(function (p) { return ui.openStats[p.id]; });
+    function kv(l, v) { return '<div class="kv"><span>' + l + '</span><b>' + v + '</b></div>'; }
     var rows = st.players.map(function (p, i) {
       var open = !!ui.openStats[p.id];
       return '<button class="acc" data-act="stat-toggle" data-id="' + p.id + '" aria-expanded="' + open + '">' +
         '<span class="rank' + (i === 0 ? ' first' : '') + '">' + (i + 1) + '.</span>' + avatar(player(p.id)) +
         '<span><span class="nm" style="display:block">' + esc(p.name) + '</span><span class="sub">' + p.wins + ' Sieg' + (p.wins === 1 ? '' : 'e') + ' · Ø ' + p.avg + '</span><span class="mini"><i style="width:' + Math.round(p.avg / maxAvg * 100) + '%"></i></span></span>' +
         '<span class="chv">' + svg(I.right, 18, 2.4) + '</span></button>' +
-        (open ? '<div class="accbody"><div class="statgrid">' +
-          '<div><b>' + p.games + '</b><span>Spiele</span></div>' +
-          '<div><b>' + p.wins + '</b><span>Siege</span></div>' +
-          '<div><b>' + Math.round(p.wins / p.games * 100) + ' %</b><span>Siegquote</span></div>' +
-          '<div><b>' + p.avg + '</b><span>Ø Punkte</span></div>' +
-          '<div><b>' + p.best + '</b><span>Bestwert</span></div>' +
-          '<div><b>' + p.kn + '</b><span>Kniffel</span></div>' +
-          '<div><b>' + Math.round(p.bonus / p.games * 100) + ' %</b><span>Bonusquote</span></div>' +
-          '<div><b>' + p.avgUp + '</b><span>Ø oben</span></div>' +
-          '<div><b>' + p.worst + '</b><span>Schlechtester</span></div>' +
+        (open ? '<div class="accbody"><div class="kvs">' +
+          kv('Spiele', p.games) + kv('Siege', p.wins + ' <small>(' + Math.round(p.wins / p.games * 100) + ' %)</small>') +
+          kv('Ø Punkte', p.avg) + kv('Bestwert', p.best) +
+          kv('Schlechtester', p.worst) + kv('Ø oben', p.avgUp) +
+          kv('Bonus', p.bonus + ' <small>(' + Math.round(p.bonus / p.games * 100) + ' %)</small>') + kv('Kniffel', p.kn) +
+          kv('Siegesserie', p.bestStreak) + kv('Gestrichen', p.strikes) +
           '</div></div>' : '');
     }).join('');
-    return '<div class="view">' + topbar('') + '<div class="scroll" data-keep="stats"><div class="large">Statistiken</div>' + ov +
+    return '<div class="view">' + topbar('') + '<div class="scroll" data-keep="stats"><div class="large">Statistiken</div>' + recs +
       '<div class="label">Rangliste <button data-act="stat-all" data-v="' + (anyOpen ? 'close' : 'open') + '" style="color:var(--accent-text);font-size:15px;font-weight:600">' + (anyOpen ? 'Alle zuklappen' : 'Alle aufklappen') + '</button></div>' +
       '<div class="card">' + rows + '</div></div></div>';
   }
