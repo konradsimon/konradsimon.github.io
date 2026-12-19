@@ -338,10 +338,12 @@
         [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(function (t) {
           return '<button data-act="theme" data-v="' + t[0] + '" aria-pressed="' + (db.theme === t[0]) + '">' + t[1] + '</button>';
         }).join('') + '</div>' +
+        '<div class="label">Sprache</div><div class="seg" role="group">' +
+        [['de', 'Deutsch'], ['en', 'English']].map(function (t) { return '<button data-act="lang" data-v="' + t[0] + '" aria-pressed="' + (lang() === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div class="label">Daten</div><div class="datarow"><button data-act="export">Backup sichern</button><label class="importbtn">Backup laden<input type="file" id="import" accept="application/json,.json" hidden></label></div>' +
         (ui.flash ? '<p class="note" role="status">' + esc(ui.flash) + '</p>' : '') +
-        '<div class="card" style="margin-top:22px"><button class="row plain danger" data-act="reset-data" style="justify-content:center;text-align:center;font-weight:600">' +
-        (['Daten zurücksetzen', 'Alle Spiele, Spieler und Statistiken löschen?', 'Wirklich? Endgültig löschen'][ui.resetStep || 0]) + '</button></div>' +
+        '<button class="resetbtn danger" data-act="reset-data">' +
+        (['Daten zurücksetzen', 'Alle Spiele, Spieler und Statistiken löschen?', 'Wirklich? Endgültig löschen'][ui.resetStep || 0]) + '</button>' +
         (ui.resetStep ? '<button class="linkbtn" data-act="reset-cancel" style="margin:10px auto 0;display:block">Abbrechen</button>' : '');
     } else if (ui.sheet && ui.sheet.indexOf('player:') === 0) {
       var p = player(ui.sheet.slice(7));
@@ -601,6 +603,81 @@
     });
   }
 
+  // ---- Sprache: Übersetzung nach dem Rendern ----
+  var EN = {
+    'Neues Spiel': 'New game', 'Spielverlauf': 'History', 'Statistiken': 'Statistics', 'Spieler': 'Players', 'Spielregeln': 'Rules',
+    'Laufende Spiele': 'Games in progress', 'Laufend': 'In progress', 'Beendet': 'Finished', 'Alle': 'All',
+    'Bereit für die erste Runde?': 'Ready for the first round?', 'Spielregeln ansehen': 'View rules',
+    'Einstellungen': 'Settings', 'Darstellung': 'Appearance', 'System': 'System', 'Hell': 'Light', 'Dunkel': 'Dark',
+    'Sprache': 'Language', 'Daten': 'Data', 'Backup sichern': 'Save backup', 'Backup laden': 'Load backup',
+    'Daten zurücksetzen': 'Reset data', 'Alle Spiele, Spieler und Statistiken löschen?': 'Delete all games, players and stats?',
+    'Wirklich? Endgültig löschen': 'Really? Delete for good', 'Abbrechen': 'Cancel', 'Alle Daten gelöscht': 'All data deleted',
+    'Datei konnte nicht gelesen werden': 'Could not read file',
+    'Spielname (optional)': 'Game name (optional)', 'Regelvariante': 'Rules', 'Standardregeln': 'Standard', 'Hausregeln': 'House rules',
+    'Spiel starten': 'Start game', 'Zuletzt': 'Recent', 'Noch keine Spieler': 'No players yet', 'Noch keine Spiele': 'No games yet',
+    'Keine Treffer': 'No results', 'Noch keine beendeten Spiele': 'No finished games yet',
+    'Oberer Teil': 'Upper section', 'Unterer Teil': 'Lower section', 'Einser': 'Aces', 'Zweier': 'Twos', 'Dreier': 'Threes',
+    'Vierer': 'Fours', 'Fünfer': 'Fives', 'Sechser': 'Sixes', 'Summe oben': 'Upper total', 'Bonus ab 63': 'Bonus at 63',
+    'Dreierpasch': 'Three of a kind', 'Viererpasch': 'Four of a kind', 'Full House': 'Full house', 'Kleine Straße': 'Small straight',
+    'Große Straße': 'Large straight', 'Kniffel': 'Kniffel', 'Chance': 'Chance', 'Extra-Kniffel': 'Extra Kniffel', 'Gesamt': 'Total',
+    'Streichen': 'Scratch', 'Ende': 'End', 'Ergebnis': 'Result', 'Rückgängig': 'Undo', 'Weiter': 'Continue',
+    'Endstand': 'Final score', 'Zwischenstand': 'Current score', 'Spiel beenden': 'End game', 'Spiel fortsetzen': 'Resume game',
+    'Spiel': 'Game', 'Name': 'Name', 'Spieler in dieser Runde': 'Players in this round', 'Spieler hinzufügen': 'Add player',
+    'Entfernen': 'Remove', 'Wirklich?': 'Sure?', 'Spiel löschen': 'Delete game', 'Wirklich löschen?': 'Really delete?',
+    'Spieler löschen': 'Delete player', 'Symbol': 'Icon', 'Farbe': 'Color',
+    'Rangliste': 'Ranking', 'Alle aufklappen': 'Expand all', 'Alle zuklappen': 'Collapse all',
+    'Spiele': 'Games', 'Ø Punkte': 'Avg. points', 'Rekord': 'Record', 'Meiste Siege': 'Most wins', 'Meiste Kniffel': 'Most Kniffels',
+    'Kniffel gesamt': 'Total Kniffels', 'Bester Schnitt': 'Best average', 'Längste Siegesserie': 'Longest win streak',
+    'Bestes Oben': 'Best upper section', 'Meiste Boni': 'Most bonuses', 'Siege': 'Wins', 'Bestwert': 'Best', 'Schlechtester': 'Worst',
+    'Ø oben': 'Avg. upper', 'Bonus': 'Bonus', 'Siegesserie': 'Win streak', 'Gestrichen': 'Scratched',
+    'Ein Zug': 'A turn', 'Bis zu drei Würfe. Nach jedem Wurf Würfel zur Seite legen oder wieder mitnehmen. Danach ein freies Feld füllen oder streichen.': 'Up to three rolls. After each roll, set dice aside or take them back. Then fill in or scratch an open box.',
+    'Einser bis Sechser': 'Aces to Sixes', 'Nur die Würfel mit der passenden Zahl zählen. 63 oder mehr im oberen Teil: +35 Bonus.': 'Only dice showing that number count. 63 or more in the upper section: +35 bonus.',
+    'Mindestens drei gleiche. Summe aller Würfel.': 'At least three of the same. Sum of all dice.',
+    'Mindestens vier gleiche. Summe aller Würfel.': 'At least four of the same. Sum of all dice.',
+    'Drei gleiche und zwei gleiche. 25 Punkte.': 'Three of one and two of another. 25 points.',
+    'Vier Zahlen in Folge. 30 Punkte.': 'Four in a row. 30 points.', 'Fünf Zahlen in Folge. 40 Punkte.': 'Five in a row. 40 points.',
+    'Fünf gleiche. 50 Punkte.': 'Five of the same. 50 points.', 'Beliebiger Wurf. Summe aller Würfel.': 'Any roll. Sum of all dice.',
+    'Jeder weitere Kniffel bringt 50 Extrapunkte.': 'Every additional Kniffel scores 50 extra points.',
+    'Mit Extra-Kniffel: +50 für jeden weiteren Kniffel': 'With Extra Kniffel: +50 for every additional Kniffel',
+    'Dieses Spiel gibt es nicht mehr.': 'This game no longer exists.', 'gerade eben': 'just now', 'gestern': 'yesterday',
+    'Neuer Spieler…': 'New player…', 'z. B. Spieleabend Freitag': 'e.g. Friday game night', 'Oder eigenes Emoji 🙂': 'Or your own emoji 🙂',
+    'Spiel suchen…': 'Search games…', 'Spiel suchen': 'Search games', 'Schließen': 'Close', 'Zurück': 'Back', 'Spieler anlegen': 'Add player',
+    'Mär': 'Mar', 'Mai': 'May', 'Okt': 'Oct', 'Dez': 'Dec'
+  };
+  var EN_RX = [
+    [/^Kniffelino – /, 'Kniffelino – '],
+    [/^vor (\d+) (Sekunden?|Minuten?|Stunden?|Tagen|Wochen?|Monate?n?|Jahre?n?)$/, function (m, n, u) {
+      var k = { S: 'second', Mi: 'minute', St: 'hour', T: 'day', W: 'week', Mo: 'month', J: 'year' };
+      var w = k[u.slice(0, 2)] || k[u[0]]; return n + ' ' + w + (n === '1' ? '' : 's') + ' ago'; }],
+    [/^(\d+) Spiele?$/, function (m, n) { return n + (n === '1' ? ' game' : ' games'); }],
+    [/^(\d+) ausgewählt$/, '$1 selected'],
+    [/^noch (\d+)$/, '$1 to go'],
+    [/^(\d+) Siege? · Ø (\d+)$/, function (m, n, a) { return n + (n === '1' ? ' win' : ' wins') + ' · avg ' + a; }],
+    [/^Spiel beenden \((\d+) Felder offen\)$/, 'End game ($1 open)'],
+    [/^(\d+) Spiele? importiert$/, function (m, n) { return n + (n === '1' ? ' game' : ' games') + ' imported'; }],
+    [/^(.+) gewinnt!$/, '$1 wins!'], [/^(.+) gewinnen!$/, '$1 win!'], [/^(.+) ist fertig!$/, '$1 is done!'],
+    [/^Spiel starten \((\d+)\)$/, 'Start game ($1)'],
+    [/^(.+) ist dran$/, "$1's turn"],
+    [/^([^,]+), (.+), (offen|\d+)$/, function (m, f, n, v) { return (EN[f] || f) + ', ' + n + ', ' + (v === 'offen' ? 'open' : v); }],
+    [/^(.+), offen$/, '$1, open']
+  ];
+  function lang() { return db.lang || ((navigator.language || 'de').toLowerCase().indexOf('de') === 0 ? 'de' : 'en'); }
+  function tr(s) {
+    var t = s.trim(); if (!t) return s;
+    if (EN[t] !== undefined) return s.replace(t, EN[t]);
+    for (var i = 0; i < EN_RX.length; i++) if (EN_RX[i][0].test(t)) return s.replace(t, t.replace(EN_RX[i][0], EN_RX[i][1]));
+    return s;
+  }
+  function translate(el) {
+    document.documentElement.lang = lang();
+    if (lang() !== 'en') return;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) { var v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+    el.querySelectorAll('[placeholder],[aria-label]').forEach(function (e) {
+      ['placeholder', 'aria-label'].forEach(function (a) { var v = e.getAttribute(a); if (v && v.trim()) e.setAttribute(a, tr(v)); });
+    });
+  }
+
   function render() {
     var old = root.querySelector('.scroll[data-keep]');
     if (old) scrollPos[old.getAttribute('data-keep')] = [old.scrollLeft, old.scrollTop];
@@ -613,6 +690,7 @@
     else if (r.name === 'rules') html = viewRules();
     else html = viewHome();
     root.innerHTML = html;
+    translate(root);
     addHaptics();
     var sc = root.querySelector('.scroll[data-keep]');
     if (sc && scrollPos[sc.getAttribute('data-keep')]) { var p = scrollPos[sc.getAttribute('data-keep')]; sc.scrollLeft = p[0]; sc.scrollTop = p[1]; }
@@ -657,6 +735,7 @@
         ui.ng = { name: '', rules: 'standard', sel: [], sort: 'recent' }; delete scrollPos.new; go('new'); return;
       case 'nav': go(b.getAttribute('data-to')); return;
       case 'open': go('game/' + b.getAttribute('data-id')); return;
+      case 'lang': db.lang = b.getAttribute('data-v'); save(); break;
       case 'theme': db.theme = b.getAttribute('data-v'); save(); applyTheme(); break;
       case 'rules': ui.ng.rules = b.getAttribute('data-v'); break;
       case 'sort': ui.ng.sort = ui.ng.sort === 'recent' ? 'name' : 'recent'; break;

@@ -369,3 +369,4 @@ input.cellbtn:focus { background: var(--cell); }
 .kv small { font-size: 12px; color: var(--muted); font-weight: 400; }
 .tile { min-height: 96px; }
 .tile .tt { margin-top: 12px; }
+.resetbtn { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; min-height: 46px; padding: 8px 14px; margin-top: 10px; border-radius: 12px; background: var(--card); font-weight: 600; }
