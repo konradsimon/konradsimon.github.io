@@ -322,3 +322,7 @@ html, body { overflow: hidden; }
 .grab { width: 44px; height: 5px; margin: -6px auto 14px; padding: 0; }
 .panel { touch-action: pan-y; }
 .undo svg { flex-shrink: 0; }
+
+/* Haptik (iOS: Tipp auf Label eines Switch löst Systemhaptik aus) */
+.hap { position: absolute; inset: 0; z-index: 2; border-radius: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hap input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; margin: 0; }

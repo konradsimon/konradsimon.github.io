@@ -554,18 +554,14 @@
   /* ---------- Render ---------- */
 
   var scrollPos = {};
-  var hapEl = null;
-  function haptic() {
-    try {
-      if (navigator.vibrate) { navigator.vibrate(8); return; }
-      if (!hapEl) {
-        hapEl = document.createElement('label');
-        hapEl.innerHTML = '<input type="checkbox" switch>';
-        hapEl.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
-        document.body.appendChild(hapEl);
-      }
-      hapEl.click();
-    } catch (e) {}
+  var HAPSEL = '[data-act=cell],[data-act=pick],[data-act=toggle-sel],[data-act=start],[data-act=do-finish],[data-act=undo],[data-act=p-color],[data-act=p-icon],[data-act=remove-from-game],[data-act=delete-player],[data-act=delete-game],[data-act=add-existing],[data-act=rules],[data-act=theme]';
+  function haptic() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
+  function addHaptics() {
+    root.querySelectorAll(HAPSEL).forEach(function (el) {
+      if (el.querySelector('.hap')) return;
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      el.insertAdjacentHTML('beforeend', '<label class="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>');
+    });
   }
 
   function render() {
@@ -580,6 +576,7 @@
     else if (r.name === 'rules') html = viewRules();
     else html = viewHome();
     root.innerHTML = html;
+    addHaptics();
     var sc = root.querySelector('.scroll[data-keep]');
     if (sc && scrollPos[sc.getAttribute('data-keep')]) { var p = scrollPos[sc.getAttribute('data-keep')]; sc.scrollLeft = p[0]; sc.scrollTop = p[1]; }
     keepAwake(r.name === 'game');
@@ -595,6 +592,7 @@
   /* ---------- Events ---------- */
 
   root.addEventListener('click', function (e) {
+    if (e.target.closest('.hap') && e.target.tagName !== 'INPUT') return;
     var b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-act');
