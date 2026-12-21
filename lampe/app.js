@@ -161,7 +161,7 @@
       view[ME].on = true;
       lockUntil[ME] = Date.now() + 1500;
       update();
-      if (Date.now() - last > 200) push(); else { clearTimeout(pending); pending = setTimeout(push, 200); }
+      if (Date.now() - last > 300) push(); else { clearTimeout(pending); pending = setTimeout(push, 300); }
     });
     range.addEventListener("change", () => {
       clearTimeout(pending); push(); sliding = false;
@@ -243,6 +243,7 @@
     const mode = me.wakeMode || "auto";
     const planned = (me.wake || "").match(/(\d\d:\d\d) für Wecker (\d\d:\d\d)/);
     ui.auto.classList.toggle("active", mode === "auto");
+    ui.auto.textContent = mode === "auto" && planned ? "Auto · " + planned[2] : "Auto";
     ui.timeBox.classList.toggle("active", mode === "manual");
     ui.x.classList.toggle("active", mode === "off");
     const manualTime = mode === "manual" && planned ? planned[2] : "";
