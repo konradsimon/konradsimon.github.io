@@ -243,7 +243,8 @@
     const mode = me.wakeMode || "auto";
     const planned = (me.wake || "").match(/(\d\d:\d\d) für Wecker (\d\d:\d\d)/);
     ui.auto.classList.toggle("active", mode === "auto");
-    ui.auto.textContent = mode === "auto" && planned ? "Auto · " + planned[2] : "Auto";
+    const autoAlarm = me.autoAlarm || (mode === "auto" && planned ? planned[2] : "");
+    ui.auto.textContent = autoAlarm ? "Auto · " + autoAlarm : "Auto";
     ui.timeBox.classList.toggle("active", mode === "manual");
     ui.x.classList.toggle("active", mode === "off");
     const manualTime = mode === "manual" && planned ? planned[2] : "";
@@ -317,10 +318,10 @@
       Object.assign(r, {
         on: m.on ?? r.on, mode: m.mode ?? r.mode, rgb: m.rgb ?? r.rgb, ct: m.ct ?? r.ct,
         brightness: m.brightness ?? r.brightness, coupled: m.coupled ?? r.coupled, wake: m.wake ?? r.wake,
-        wakeMode: m.wakeMode ?? r.wakeMode,
+        wakeMode: m.wakeMode ?? r.wakeMode, autoAlarm: m.autoAlarm ?? r.autoAlarm,
       });
       save();
-      if (kind === "info") { view[id].coupled = r.coupled; view[id].wake = r.wake; view[id].wakeMode = r.wakeMode; }
+      if (kind === "info") { view[id].coupled = r.coupled; view[id].wake = r.wake; view[id].wakeMode = r.wakeMode; view[id].autoAlarm = r.autoAlarm; }
       if (Date.now() >= lockUntil[id] && !(sliding && id === ME)) resync(id);
       update();
     });
@@ -331,7 +332,7 @@
   if (demo) {
     Object.assign(view[ME], { online: true, on: true, mode: "rgb", rgb: [255, 22, 0], brightness: 60, coupled: true, wake: "Sonnenaufgang 06:50 für Wecker 07:00", wakeMode: "auto" });
     Object.assign(view[PA], { online: true, on: true, mode: "rgb", rgb: [255, 22, 0], brightness: 35, coupled: true });
-    if (location.search.includes("split")) { view[ME].coupled = view[PA].coupled = false; Object.assign(view[PA], { mode: "rgb", rgb: [255, 10, 0] }); Object.assign(view[ME], { wake: "Sonnenaufgang 07:20 für Wecker 07:30", wakeMode: "manual" }); }
+    if (location.search.includes("split")) { view[ME].coupled = view[PA].coupled = false; Object.assign(view[PA], { mode: "rgb", rgb: [255, 10, 0] }); Object.assign(view[ME], { wake: "Sonnenaufgang 07:20 für Wecker 07:30", wakeMode: "manual", autoAlarm: "07:00" }); }
     if (location.search.includes("login")) return renderLogin();
     build();
   } else {
